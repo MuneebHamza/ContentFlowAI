@@ -48,13 +48,27 @@ def save_business_profile(profile: dict) -> int:
         return cursor.lastrowid
 
 
-def get_business_profile() -> dict | None:
-    """Return the most recently saved profile, or None if there is none yet."""
+def get_business_profile(profile_id: int | None = None) -> dict | None:
+    """One profile by id, or the most recently saved one."""
     with get_connection() as conn:
-        row = conn.execute(
-            "SELECT * FROM business_profiles ORDER BY updated_at DESC LIMIT 1"
-        ).fetchone()
+        if profile_id:
+            row = conn.execute(
+                "SELECT * FROM business_profiles WHERE id = ?", (profile_id,)
+            ).fetchone()
+        else:
+            row = conn.execute(
+                "SELECT * FROM business_profiles ORDER BY updated_at DESC LIMIT 1"
+            ).fetchone()
     return dict(row) if row else None
+
+
+def get_business_profiles() -> list[dict]:
+    """All saved business profiles, newest first."""
+    with get_connection() as conn:
+        rows = conn.execute(
+            "SELECT * FROM business_profiles ORDER BY updated_at DESC"
+        ).fetchall()
+    return [dict(row) for row in rows]
 
 
 # ---------- Projects ----------

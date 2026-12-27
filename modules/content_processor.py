@@ -12,7 +12,7 @@ from modules import ai_generator, article_extractor, audio_processor
 def render() -> None:
     st.subheader("Create Content")
 
-    profile = db.get_business_profile()
+    profile = db.get_business_profile(st.session_state.get("active_profile_id"))
     if not profile:
         st.warning("Save your Business Profile first, so the AI writes in your voice.")
         return

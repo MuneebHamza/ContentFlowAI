@@ -29,7 +29,7 @@ def _demo_content(profile: dict, source_text: str) -> dict:
     return {
         "instagram_captions": [
             {"type": "promotional",
-             "text": f"✨ {snippet}. At {name}, we made this for you. {cta}! #smallbusiness"},
+             "text": f"{snippet}. At {name}, we made this for you. {cta}! #smallbusiness"},
             {"type": "educational",
              "text": f"Did you know? {snippet}. Save this post for later 📌 #tips"},
             {"type": "engaging",

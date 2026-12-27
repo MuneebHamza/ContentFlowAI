@@ -17,7 +17,13 @@ def render() -> None:
     st.caption("Tell ContentFlow AI about your business once. "
                "Every generated post will use this profile.")
 
-    existing = db.get_business_profile() or {}
+    profiles = db.get_business_profiles()
+    options = ["+ New business"] + [f"{p['name']} (#{p['id']})" for p in profiles]
+    choice = st.selectbox("Edit an existing business or add a new one", options)
+    if choice == options[0]:
+        existing = {}
+    else:
+        existing = profiles[options.index(choice) - 1]
 
     with st.form("business_profile_form"):
         name = st.text_input("Business name *", value=existing.get("name", ""))
