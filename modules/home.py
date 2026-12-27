@@ -20,13 +20,16 @@ def render() -> None:
     </div>
     """, unsafe_allow_html=True)
 
+    def go(page_name: str) -> None:
+        # Runs as a callback, before widgets are created on the next run,
+        # so changing the navigation widget's state is allowed.
+        st.session_state["page"] = page_name
+
     col_a, col_b, _ = st.columns([1, 1, 3])
-    if col_a.button("Start creating", type="primary", use_container_width=True):
-        st.session_state["page"] = "Create Content"
-        st.rerun()
-    if col_b.button("Add your business", use_container_width=True):
-        st.session_state["page"] = "Business Profile"
-        st.rerun()
+    col_a.button("Start creating", type="primary", use_container_width=True,
+                 on_click=go, args=("Create Content",))
+    col_b.button("Add your business", use_container_width=True,
+                 on_click=go, args=("Business Profile",))
     st.caption("No design skills needed. No writing block. First week free.")
 
     st.markdown("---")

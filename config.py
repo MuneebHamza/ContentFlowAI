@@ -9,11 +9,24 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-LLM_PROVIDER = os.getenv("LLM_PROVIDER", "openai")
-LLM_API_KEY = os.getenv("LLM_API_KEY", "")
-LLM_MODEL = os.getenv("LLM_MODEL", "gpt-4o-mini")
-WHISPER_MODEL = os.getenv("WHISPER_MODEL", "base")
-DATABASE_PATH = os.getenv("DATABASE_PATH", "contentflow.db")
+
+def _setting(name: str, default: str) -> str:
+    """Environment variable first, then Streamlit Cloud secrets."""
+    value = os.getenv(name)
+    if value:
+        return value
+    try:
+        import streamlit as st
+        return str(st.secrets.get(name, default))
+    except Exception:
+        return default
+
+
+LLM_PROVIDER = _setting("LLM_PROVIDER", "demo")
+LLM_API_KEY = _setting("LLM_API_KEY", "")
+LLM_MODEL = _setting("LLM_MODEL", "gpt-4o-mini")
+WHISPER_MODEL = _setting("WHISPER_MODEL", "base")
+DATABASE_PATH = _setting("DATABASE_PATH", "contentflow.db")
 
 
 def llm_is_configured() -> bool:
