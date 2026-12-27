@@ -31,6 +31,9 @@ if page == "Dashboard":
     col4.metric("Carousel scripts", counts["carousels"])
     if counts["projects"] == 0:
         st.info("No projects yet. Create your business profile, then generate your first content.")
+elif page == "Business Profile":
+    from modules import business_profile
+    business_profile.render()
 elif page == "Settings":
     st.subheader("Settings")
     st.write(f"LLM provider: **{config.LLM_PROVIDER}**")
