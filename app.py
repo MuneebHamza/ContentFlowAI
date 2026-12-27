@@ -6,6 +6,9 @@ environment works before adding real modules one by one.
 import streamlit as st
 
 import config
+from database import db
+
+db.init_db()
 
 st.set_page_config(page_title="ContentFlow AI", page_icon="✨", layout="wide")
 
@@ -20,12 +23,14 @@ page = st.sidebar.radio(
 
 if page == "Dashboard":
     st.subheader("Dashboard")
+    counts = db.dashboard_counts()
     col1, col2, col3, col4 = st.columns(4)
-    col1.metric("Total projects", 0)
-    col2.metric("Instagram captions", 0)
-    col3.metric("LinkedIn posts", 0)
-    col4.metric("Carousel scripts", 0)
-    st.info("No projects yet. Create your business profile, then generate your first content.")
+    col1.metric("Total projects", counts["projects"])
+    col2.metric("Instagram captions", counts["captions"])
+    col3.metric("LinkedIn posts", counts["linkedin"])
+    col4.metric("Carousel scripts", counts["carousels"])
+    if counts["projects"] == 0:
+        st.info("No projects yet. Create your business profile, then generate your first content.")
 elif page == "Settings":
     st.subheader("Settings")
     st.write(f"LLM provider: **{config.LLM_PROVIDER}**")

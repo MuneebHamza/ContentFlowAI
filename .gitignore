@@ -5,3 +5,5 @@ __pycache__/
 exports/*
 !exports/.gitkeep
 .streamlit/secrets.toml
+.agents/
+.claude/
