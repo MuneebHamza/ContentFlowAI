@@ -16,26 +16,65 @@ st.set_page_config(page_title="ContentFlow", page_icon="C", layout="wide")
 
 st.markdown("""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap');
+html, body, [class*="css"] {font-family: 'Inter', sans-serif;}
 #MainMenu, footer, header {visibility: hidden;}
-.block-container {padding-top: 2rem; max-width: 1080px;}
-.masthead {border-bottom: 2px solid #1F4E5F; padding-bottom: 1rem; margin-bottom: 1.6rem;}
-.masthead h1 {margin: 0; font-size: 1.9rem; font-weight: 700; color: #1F4E5F; letter-spacing: -.02em;}
-.masthead p {margin: .35rem 0 0; color: #5A6068; font-size: 1rem;}
+.block-container {padding-top: 1.6rem; max-width: 1120px;}
+.masthead {display:flex; align-items:baseline; gap:1rem; border-bottom:1px solid #E3E1DA;
+  padding-bottom:1rem; margin-bottom:1.8rem;}
+.masthead h1 {margin:0; font-family:'Fraunces',serif; font-size:2rem; font-weight:700;
+  color:#16323C; letter-spacing:-.01em;}
+.masthead h1 span {color:#C08A3E;}
+.masthead p {margin:0; color:#6B7280; font-size:.95rem;}
 div[data-testid="stMetric"] {
-  background: white; border: 1px solid #E3E1DA; border-top: 3px solid #1F4E5F;
-  border-radius: 6px; padding: 1rem 1.1rem;
+  background:white; border:1px solid #E7E4DB; border-radius:12px;
+  padding:1.1rem 1.2rem; box-shadow:0 1px 3px rgba(22,50,60,.05);
 }
-section[data-testid="stSidebar"] {background: #F2F0EA; border-right: 1px solid #E3E1DA;}
+div[data-testid="stMetric"] label {color:#8A8F98; font-weight:600; letter-spacing:.04em;
+  text-transform:uppercase; font-size:.72rem;}
+div[data-testid="stMetricValue"] {color:#16323C; font-weight:700;}
+section[data-testid="stSidebar"] {background:#16323C; border-right:none;}
+section[data-testid="stSidebar"] * {color:#EDE9DF !important;}
+section[data-testid="stSidebar"] .stCaption, section[data-testid="stSidebar"] small {color:#9FB3BA !important;}
+section[data-testid="stSidebar"] div[data-baseweb="select"] > div {
+  background:#1F4553; border:1px solid #2C5A6B; border-radius:8px;}
+section[data-testid="stSidebar"] div[role="radiogroup"] label {
+  padding:.45rem .7rem; border-radius:8px; margin:.1rem 0; cursor:pointer;}
+section[data-testid="stSidebar"] div[role="radiogroup"] label:hover {background:#1F4553;}
 .stButton > button, .stDownloadButton > button {
-  border-radius: 6px; font-weight: 600; padding: .55rem 1.2rem;
+  border-radius:9px; font-weight:600; padding:.6rem 1.4rem; border:1px solid #1F4E5F;
+  transition:all .15s ease;
 }
-div[data-testid="stExpander"] {background: white; border-radius: 6px; border: 1px solid #E3E1DA;}
-h2, h3 {color: #1F4E5F;}
+.stButton > button:hover, .stDownloadButton > button:hover {
+  transform:translateY(-1px); box-shadow:0 4px 12px rgba(31,78,95,.18);}
+div[data-testid="stExpander"] {background:white; border-radius:12px; border:1px solid #E7E4DB;}
+div[data-testid="stTextInput"] input, div[data-testid="stTextArea"] textarea,
+div[data-baseweb="select"] > div {border-radius:9px !important;}
+div[data-testid="stTabs"] button {font-weight:600;}
+h2, h3 {color:#16323C; font-family:'Fraunces',serif;}
+.hero {background:#16323C; border-radius:18px; padding:2.6rem 2.8rem; margin-bottom:2rem;
+  box-shadow:0 12px 32px rgba(22,50,60,.18);}
+.hero .eyebrow {color:#E3B26A; font-weight:700; letter-spacing:.16em; font-size:.75rem;}
+.hero h1 {color:#FAF8F2; font-family:'Fraunces',serif; font-size:2.7rem; line-height:1.15;
+  margin:.7rem 0 1rem;}
+.hero p {color:#C7D3D8; font-size:1.08rem; max-width:38rem; line-height:1.6; margin:0;}
+.card {background:white; border:1px solid #E7E4DB; border-radius:14px; padding:1.4rem 1.5rem;
+  height:100%; box-shadow:0 1px 3px rgba(22,50,60,.05);}
+.card .num {display:inline-flex; align-items:center; justify-content:center; width:2rem; height:2rem;
+  border-radius:50%; background:#F3E7D3; color:#9A6B25; font-weight:700; margin-bottom:.8rem;}
+.card h4 {margin:.2rem 0 .5rem; color:#16323C; font-size:1.05rem;}
+.card p {color:#5A6068; font-size:.95rem; line-height:1.55; margin:0;}
+.price {text-align:left;}
+.price .amount {font-family:'Fraunces',serif; font-size:2rem; color:#16323C; margin:.4rem 0;}
+.price.featured {border:2px solid #C08A3E; box-shadow:0 10px 28px rgba(192,138,62,.16);}
+.quote {background:#F6F1E7; border-left:4px solid #C08A3E; border-radius:0 14px 14px 0;
+  padding:1.6rem 2rem; font-family:'Fraunces',serif; font-size:1.2rem; color:#3A3F47; line-height:1.55;}
+.quote small {display:block; margin-top:.9rem; font-family:'Inter',sans-serif;
+  font-size:.85rem; color:#8A8F98;}
 </style>
 <div class="masthead">
-  <h1>ContentFlow</h1>
-  <p>Social media content for small businesses — send a voice note or an
-  article link, get posts that are ready to publish.</p>
+  <h1>ContentFlow<span>.</span></h1>
+  <p>Content studio for small businesses</p>
 </div>
 """, unsafe_allow_html=True)
 
