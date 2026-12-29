@@ -18,15 +18,43 @@ def get_connection() -> sqlite3.Connection:
 
 
 def init_db() -> None:
-    """Create the tables if they do not exist yet. Safe to call on every start."""
+    """Create tables if needed. Safe on every start; also migrates old DBs."""
     with get_connection() as conn:
         for statement in ALL_TABLES:
             conn.execute(statement)
+        cols = [r[1] for r in conn.execute("PRAGMA table_info(business_profiles)")]
+        if "user_id" not in cols:
+            conn.execute("ALTER TABLE business_profiles ADD COLUMN user_id INTEGER")
+
+
+# ---------- Users ----------
+
+def create_user(email: str, password_hash: str) -> int:
+    with get_connection() as conn:
+        cur = conn.execute(
+            "INSERT INTO users (email, password_hash) VALUES (?, ?)",
+            (email, password_hash))
+        return cur.lastrowid
+
+
+def get_user_by_email(email: str) -> dict | None:
+    with get_connection() as conn:
+        row = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+    return dict(row) if row else None
+
+
+def generations_today(user_id: int) -> int:
+    """How many projects this user created today (UTC date)."""
+    with get_connection() as conn:
+        return conn.execute(
+            "SELECT COUNT(*) FROM projects p JOIN business_profiles b "
+            "ON p.business_id = b.id WHERE b.user_id = ? "
+            "AND date(p.created_at) = date('now')", (user_id,)).fetchone()[0]
 
 
 # ---------- Business profile ----------
 
-def save_business_profile(profile: dict) -> int:
+def save_business_profile(profile: dict, user_id: int) -> int:
     """Insert a new profile, or update it if it already has an id. Returns the id."""
     fields = ["name", "industry", "description", "audience",
               "brand_voice", "language", "objective", "cta"]
@@ -36,38 +64,39 @@ def save_business_profile(profile: dict) -> int:
             assignments = ", ".join(f"{f} = ?" for f in fields)
             conn.execute(
                 f"UPDATE business_profiles SET {assignments}, "
-                "updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-                values + [profile["id"]],
+                "updated_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?",
+                values + [profile["id"], user_id],
             )
             return profile["id"]
         placeholders = ", ".join("?" for _ in fields)
         cursor = conn.execute(
-            f"INSERT INTO business_profiles ({', '.join(fields)}) VALUES ({placeholders})",
-            values,
+            f"INSERT INTO business_profiles (user_id, {', '.join(fields)}) "
+            f"VALUES (?, {placeholders})",
+            [user_id] + values,
         )
         return cursor.lastrowid
 
 
-def get_business_profile(profile_id: int | None = None) -> dict | None:
-    """One profile by id, or the most recently saved one."""
+def get_business_profile(profile_id: int | None, user_id: int) -> dict | None:
+    """One of this user's profiles by id, or their most recent one."""
     with get_connection() as conn:
         if profile_id:
             row = conn.execute(
-                "SELECT * FROM business_profiles WHERE id = ?", (profile_id,)
-            ).fetchone()
+                "SELECT * FROM business_profiles WHERE id = ? AND user_id = ?",
+                (profile_id, user_id)).fetchone()
         else:
             row = conn.execute(
-                "SELECT * FROM business_profiles ORDER BY updated_at DESC LIMIT 1"
-            ).fetchone()
+                "SELECT * FROM business_profiles WHERE user_id = ? "
+                "ORDER BY updated_at DESC LIMIT 1", (user_id,)).fetchone()
     return dict(row) if row else None
 
 
-def get_business_profiles() -> list[dict]:
-    """All saved business profiles, newest first."""
+def get_business_profiles(user_id: int) -> list[dict]:
+    """This user's business profiles, newest first."""
     with get_connection() as conn:
         rows = conn.execute(
-            "SELECT * FROM business_profiles ORDER BY updated_at DESC"
-        ).fetchall()
+            "SELECT * FROM business_profiles WHERE user_id = ? "
+            "ORDER BY updated_at DESC", (user_id,)).fetchall()
     return [dict(row) for row in rows]
 
 
@@ -86,26 +115,32 @@ def save_project(business_id, input_type, original_content,
         return cursor.lastrowid
 
 
-def update_project(project_id: int, generated_content=None, status=None) -> None:
+def update_project(project_id: int, user_id: int, generated_content=None, status=None) -> None:
     """Update a project's generated content and/or approval status."""
     with get_connection() as conn:
         if generated_content is not None:
             conn.execute(
                 "UPDATE projects SET generated_content = ?, "
-                "updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-                (json.dumps(generated_content), project_id),
+                "updated_at = CURRENT_TIMESTAMP WHERE id = ? AND business_id IN "
+                "(SELECT id FROM business_profiles WHERE user_id = ?)",
+                (json.dumps(generated_content), project_id, user_id),
             )
         if status is not None:
             conn.execute(
-                "UPDATE projects SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-                (status, project_id),
+                "UPDATE projects SET status = ?, updated_at = CURRENT_TIMESTAMP "
+                "WHERE id = ? AND business_id IN "
+                "(SELECT id FROM business_profiles WHERE user_id = ?)",
+                (status, project_id, user_id),
             )
 
 
-def get_projects() -> list[dict]:
-    """All projects, newest first, with generated content parsed back to a dict."""
+def get_projects(user_id: int) -> list[dict]:
+    """This user's projects, newest first."""
     with get_connection() as conn:
-        rows = conn.execute("SELECT * FROM projects ORDER BY created_at DESC").fetchall()
+        rows = conn.execute(
+            "SELECT p.* FROM projects p JOIN business_profiles b "
+            "ON p.business_id = b.id WHERE b.user_id = ? "
+            "ORDER BY p.created_at DESC", (user_id,)).fetchall()
     projects = []
     for row in rows:
         project = dict(row)
@@ -115,10 +150,13 @@ def get_projects() -> list[dict]:
     return projects
 
 
-def get_project(project_id: int) -> dict | None:
-    """One project by id, or None."""
+def get_project(project_id: int, user_id: int) -> dict | None:
+    """One of this user's projects by id, or None."""
     with get_connection() as conn:
-        row = conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
+        row = conn.execute(
+            "SELECT p.* FROM projects p JOIN business_profiles b "
+            "ON p.business_id = b.id WHERE p.id = ? AND b.user_id = ?",
+            (project_id, user_id)).fetchone()
     if not row:
         return None
     project = dict(row)
@@ -127,18 +165,24 @@ def get_project(project_id: int) -> dict | None:
     return project
 
 
-def delete_project(project_id: int) -> None:
+def delete_project(project_id: int, user_id: int) -> None:
     with get_connection() as conn:
-        conn.execute("DELETE FROM projects WHERE id = ?", (project_id,))
+        conn.execute(
+            "DELETE FROM projects WHERE id = ? AND business_id IN "
+            "(SELECT id FROM business_profiles WHERE user_id = ?)",
+            (project_id, user_id))
 
 
-def dashboard_counts() -> dict:
-    """Numbers for the dashboard cards."""
+def dashboard_counts(user_id: int) -> dict:
+    """Numbers for this user's dashboard cards."""
     with get_connection() as conn:
-        total = conn.execute("SELECT COUNT(*) FROM projects").fetchone()[0]
+        total = conn.execute(
+            "SELECT COUNT(*) FROM projects p JOIN business_profiles b "
+            "ON p.business_id = b.id WHERE b.user_id = ?", (user_id,)).fetchone()[0]
         rows = conn.execute(
-            "SELECT generated_content FROM projects WHERE generated_content IS NOT NULL"
-        ).fetchall()
+            "SELECT p.generated_content FROM projects p JOIN business_profiles b "
+            "ON p.business_id = b.id WHERE b.user_id = ? "
+            "AND p.generated_content IS NOT NULL", (user_id,)).fetchall()
     captions = linkedin = carousels = 0
     for (raw,) in rows:
         data = json.loads(raw)

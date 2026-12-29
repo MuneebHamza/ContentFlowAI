@@ -8,7 +8,7 @@ import streamlit as st
 
 import config
 from database import db
-from modules import business_profile, content_editor, content_processor, history, home
+from modules import auth, business_profile, content_editor, content_processor, history, home
 
 db.init_db()
 
@@ -80,7 +80,9 @@ h2, h3 {color:#16323C; font-family:'Fraunces',serif;}
 
 st.sidebar.markdown("### ContentFlow")
 st.sidebar.caption("Content studio for small businesses")
-profiles = db.get_business_profiles()
+auth.render_sidebar()
+user = auth.current_user()
+profiles = db.get_business_profiles(user["id"]) if user else []
 if profiles:
     names = {p["id"]: p["name"] for p in profiles}
     selected_id = st.sidebar.selectbox(
@@ -95,15 +97,20 @@ page = st.sidebar.radio("Navigation", PAGES, key="page")
 
 if page == "Home":
     home.render()
+elif not user:
+    st.subheader("Please log in")
+    st.info("Create a free account or log in from the sidebar to use "
+            "ContentFlow. Your business profiles and content stay private "
+            "to your account.")
 elif page == "Dashboard":
     st.subheader("Dashboard")
-    counts = db.dashboard_counts()
+    counts = db.dashboard_counts(user["id"])
     col1, col2, col3, col4 = st.columns(4)
     col1.metric("Total projects", counts["projects"])
     col2.metric("Instagram captions", counts["captions"])
     col3.metric("LinkedIn posts", counts["linkedin"])
     col4.metric("Carousel scripts", counts["carousels"])
-    projects = db.get_projects()
+    projects = db.get_projects(user["id"])
     if not projects:
         st.markdown("#### How it works")
         step1, step2, step3 = st.columns(3)

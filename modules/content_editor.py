@@ -13,10 +13,10 @@ from modules import export_manager
 def _load_project() -> dict | None:
     project_id = st.session_state.get("current_project_id")
     if project_id:
-        project = db.get_project(project_id)
+        project = db.get_project(project_id, st.session_state["user"]["id"])
         if project:
             return project
-    projects = db.get_projects()
+    projects = db.get_projects(st.session_state["user"]["id"])
     return projects[0] if projects else None
 
 
@@ -62,10 +62,10 @@ def render() -> None:
 
     col_save, col_approve, col_csv, col_txt = st.columns(4)
     if col_save.button("Save edits"):
-        db.update_project(project["id"], generated_content=data)
+        db.update_project(project["id"], st.session_state["user"]["id"], generated_content=data)
         st.success("Edits saved.")
     if col_approve.button("Approve"):
-        db.update_project(project["id"], generated_content=data, status="approved")
+        db.update_project(project["id"], st.session_state["user"]["id"], generated_content=data, status="approved")
         st.success("Project approved.")
     col_csv.download_button("Download CSV", export_manager.export_csv(data),
                             file_name=f"contentflow_project_{project['id']}.csv",

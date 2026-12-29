@@ -12,7 +12,7 @@ from modules import ai_generator, article_extractor, audio_processor
 def render() -> None:
     st.subheader("Create Content")
 
-    profile = db.get_business_profile(st.session_state.get("active_profile_id"))
+    profile = db.get_business_profile(st.session_state.get("active_profile_id"), st.session_state["user"]["id"])
     if not profile:
         st.warning("Save your Business Profile first, so the AI writes in your voice.")
         return
@@ -52,6 +52,15 @@ def render() -> None:
         if st.button("Generate content", type="primary"):
             if not edited.strip():
                 st.error("The source text is empty.")
+                return
+            if len(edited) > 12000:
+                st.error("Source text is too long. Please shorten it to about "
+                         "12,000 characters and try again.")
+                return
+            # Daily cap protects the owner's AI quota from abuse.
+            if db.generations_today(st.session_state["user"]["id"]) >= 20:
+                st.error("You have reached today's limit of 20 generations. "
+                         "Please try again tomorrow.")
                 return
             with st.spinner("Generating captions, LinkedIn post and carousel..."):
                 data, error = ai_generator.generate_content(profile, edited)

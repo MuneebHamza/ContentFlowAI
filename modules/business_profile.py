@@ -17,7 +17,7 @@ def render() -> None:
     st.caption("Tell ContentFlow AI about your business once. "
                "Every generated post will use this profile.")
 
-    profiles = db.get_business_profiles()
+    profiles = db.get_business_profiles(st.session_state["user"]["id"])
     options = ["+ New business"] + [f"{p['name']} (#{p['id']})" for p in profiles]
     choice = st.selectbox("Edit an existing business or add a new one", options)
     if choice == options[0]:
@@ -61,6 +61,6 @@ def render() -> None:
             "objective": objective.strip(),
             "cta": cta.strip(),
         }
-        db.save_business_profile(profile)
+        db.save_business_profile(profile, st.session_state["user"]["id"])
         st.success(f"Profile saved for {profile['name']}. "
                    "You can edit it here any time.")

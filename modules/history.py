@@ -6,7 +6,7 @@ from database import db
 
 def render() -> None:
     st.subheader("Content History")
-    projects = db.get_projects()
+    projects = db.get_projects(st.session_state["user"]["id"])
     if not projects:
         st.info("No projects yet.")
         return
@@ -24,5 +24,5 @@ def render() -> None:
                 st.session_state["current_project_id"] = project["id"]
                 st.success("Opened. Switch to the Generated Content page.")
             if col_delete.button("Delete", key=f"delete_{project['id']}"):
-                db.delete_project(project["id"])
+                db.delete_project(project["id"], st.session_state["user"]["id"])
                 st.rerun()
